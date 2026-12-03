@@ -66,3 +66,7 @@ Callbacks are `on_<node type>`; `investigate` runs once per file. Node shapes: `
 ## Development
 
 `rake test` (Minitest). Runs on Ruby 3.4 and 4.0.
+
+## License
+
+MIT, see LICENSE.txt.

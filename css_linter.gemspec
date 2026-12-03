@@ -9,10 +9,12 @@ Gem::Specification.new do |spec|
   spec.description = "Parses CSS into a RuboCop::AST tree and runs cops over it, with RuboCop's config loading, node patterns, " \
                      "correctors and formatters. Ships the design team's design-system check (baseline, ratchet, overlay) " \
                      "and manifest tool as executables."
-  spec.authors = ["css_linter contributors"]
+  spec.license = "MIT"
+  spec.homepage = "https://github.com/revans/css_linter"
+  spec.authors = ["Robert Evans"]
   spec.required_ruby_version = ">= 3.4"
 
-  spec.files = Dir["lib/**/*.rb", "config/**/*.yml", "exe/*", "README.md"]
+  spec.files = Dir["lib/**/*.rb", "config/**/*.yml", "exe/*", "README.md", "LICENSE.txt"]
   spec.bindir = "exe"
   spec.executables = %w[css_linter design-system-check design-system-manifest]
   spec.require_paths = ["lib"]
