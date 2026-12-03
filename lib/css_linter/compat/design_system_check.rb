@@ -12,8 +12,6 @@ module CSSLinter
     #
     #   bin/design-system-check [--dir PROJECT] [--root DIR] [--overlay PROPOSED_DIR] [--write-baseline | --ratchet] [--all]
     class DesignSystemCheck
-      PROPOSED_TOKENS = "proposed/core/tokens.css"
-
       # New cop name => the old rule name. Cops not listed keep their own name.
       RULES = {
         "Style/Important" => "important", "Tokens/PlainValue" => "plain-value", "Responsive/Breakpoint" => "breakpoint",
@@ -103,10 +101,9 @@ module CSSLinter
           kind = FileKind.for(rel, legacy_globs)
           sources[rel] = ProcessedSource.new(File.read(File.join(root, rel), encoding: "UTF-8", invalid: :replace, undef: :replace), path: File.join(root, rel), rel: rel, kind: kind)
         end
-        if overlay&.proposed_tokens
-          files << PROPOSED_TOKENS
-          sources[PROPOSED_TOKENS] = ProcessedSource.new(overlay.proposed_tokens, path: File.join(root, PROPOSED_TOKENS), rel: PROPOSED_TOKENS, kind: :tokens, proposed: true)
-          overlay.files << PROPOSED_TOKENS
+        if (proposed = overlay&.proposed_tokens_source)
+          files << Overlay::PROPOSED_TOKENS
+          sources[Overlay::PROPOSED_TOKENS] = proposed
         end
 
         index = (File.exist?(File.join(root, "components.md")) ? File.read(File.join(root, "components.md")) : "") + "\n" + (overlay&.index_text || "")
@@ -152,30 +149,11 @@ module CSSLinter
       end
 
       def read_baseline(path) = Baseline.read(path)
-      Overlay = Struct.new(:work, :files, :proposed_tokens, :index_text)
-
       def build_overlay(dir, root, args)
         finish("failed", "--overlay cannot be combined with --write-baseline or --ratchet") if args["write-baseline"] || args["ratchet"]
         overlay_dir = File.expand_path(args["overlay"], dir)
         finish("failed", "#{overlay_dir} does not exist") unless Dir.exist?(overlay_dir)
-        work = Dir.mktmpdir("design-system-check")
-        @cleanup << work
-        FileUtils.cp_r(File.join(root, "."), work)
-        ov = Overlay.new(work, [], nil, "")
-        Dir.glob("**/*", base: overlay_dir).sort.each do |rel|
-          full = File.join(overlay_dir, rel)
-          next unless File.file?(full)
-          next if rel.split("/").any? { |part| part.start_with?(".") }
-
-          if rel == "core/tokens.css" then ov.proposed_tokens = File.read(full)
-          elsif rel == "components.md" then ov.index_text = File.read(full)
-          elsif rel.end_with?(".css")
-            FileUtils.mkdir_p(File.dirname(File.join(work, rel)))
-            FileUtils.cp(full, File.join(work, rel))
-            ov.files << rel
-          end
-        end
-        ov
+        Overlay.build(root, overlay_dir, cleanup: @cleanup)
       end
 
       # [[old rule, file, line, message], ...]

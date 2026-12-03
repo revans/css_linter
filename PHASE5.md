@@ -34,3 +34,15 @@ Own suite: **302 runs, 0 failures, 11 skips** on Ruby 4.0.7, 4.0.10 and 3.4.13 (
 - The team's other installed tools (`design-system-contrast`, `-snapshot`, `design-slop-scan`...) are unchanged and still read `check.json`.
 - `docs/design-concepts/experiments/**` contains old generated copies that mention `bin/design-system-check`; I left them, they are records.
 - Nothing is committed in either repository, and `css_linter/` is still not a git repository.
+
+## Native baseline flags (2026-12-03)
+
+`css_linter --write-baseline | --ratchet | --overlay DIR | --baseline FILE` now exist, so the native command no longer says "above the baseline" against a baseline of zero.
+
+- **Decision (mine, easy to change):** the native file is `.css_linter_baseline.json` next to the config, keyed by **cop name** (`Tokens/PlainValue`). The compat command keeps `check-baseline.json` and the old rule names. The two do not read each other's file.
+- Counts are per cop and per file under the root, plus `Structure/LegacyRuleCount` (style rules in legacy files, only on a run without `--only`).
+- A run's report and exit code come from the places above the baseline; other formats (`emacs`, `json`...) get only those places' offenses too.
+- `--write-baseline` and `--ratchet` refuse a run with paths or `--only` (exit 2): the counts of the files it skipped would otherwise be zeroed. `--write-baseline` refuses to overwrite.
+- `Overlay` is now one class shared with the compat command.
+- **Ran:** Founder Row, native: write then re-run gives `nothing above the baseline (21214 counted, 0 lowerable)`, exit 0. 313 tests, 0 failures on Ruby 4.0.7, 4.0.10, 3.4.13; 11 new in `test/framework/native_baseline_test.rb`.
+- **Not verified:** a baseline written by one version and read by another; Windows path separators in the baseline keys.

@@ -10,9 +10,21 @@ gem install css_linter          # or: gem "css_linter" in a Gemfile, then bundle
 
 | Command | What it does |
 |---|---|
-| `css_linter [paths]` | The linter. Reads `.css_linter.yml`. Formats: `agent` (default; a report ending in one JSON line), RuboCop's `simple`, `json`, `github`, `sarif`... Exit 0 clean, 1 findings, 2 could not run. `--list-cops`, `--only COP,COP`, `--autocorrect`, `--migrate-check-json FILE`. |
+| `css_linter [paths]` | The linter. Reads `.css_linter.yml`. Formats: `agent` (default; a report ending in one JSON line), RuboCop's `simple`, `json`, `github`, `sarif`... Exit 0 clean, 1 findings above the baseline, 2 could not run. `--list-cops`, `--only COP,COP`, `--autocorrect`, `--migrate-check-json FILE`, and the baseline flags below. |
 | `design-system-check [--dir D] [--root R] [--overlay DIR] [--write-baseline \| --ratchet] [--all]` | The design team's check on these cops: findings counted per rule and per file against `check-baseline.json`, `check.json` for project settings, the report and the last JSON line the design skills expect. Exit 0 or 1. |
 | `design-system-manifest [--check] [--force] [--load-all]` | Writes the one stylesheet that loads the design system: the layer order, then each file in its layer (`application.css` in a Rails app, `design_system/index.css` in plain HTML). |
+
+## Baseline
+
+A run fails only where a count is above the baseline: counts are per cop and per file, a place with no entry has a baseline of zero, and the style rules in a legacy file are counted too (`Structure/LegacyRuleCount`). The file is `.css_linter_baseline.json` next to the config (`--baseline FILE` names another).
+
+```
+css_linter --write-baseline     # record today's counts (never overwrites one; needs a whole run)
+css_linter --ratchet            # lower the baseline where today's count is lower; never raises it
+css_linter --overlay DIR        # check proposed files against a copy of the real system, reported against zero
+```
+
+`design-system-check` does the same with the older `check-baseline.json` and its old rule names.
 
 ## Configuration
 
