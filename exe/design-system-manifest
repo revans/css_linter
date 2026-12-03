@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Writes the one stylesheet that loads a project's design system (the layer order, then every file in its layer).
+# Same flags and output as the design team's old bin/design-system-manifest. See CSSLinter::Manifest.
+require_relative "../lib/css_linter"
+
+exit CSSLinter::Manifest.run(ARGV)

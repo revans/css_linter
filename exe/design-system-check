@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The design team's check, on css_linter's cops: the same flags, report, rule names, `check.json`,
+# `check-baseline.json`, last JSON line and exit status (0 ok, 1 failed) as the old bin/design-system-check.
+require_relative "../lib/css_linter"
+
+exit CSSLinter::Compat::DesignSystemCheck.new(ARGV).run

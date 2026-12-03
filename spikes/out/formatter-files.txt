@@ -1,0 +1,1 @@
+/home/rre/Work/mrgrampz-marketplace/css_linter/spikes/app/assets/stylesheets/a.css

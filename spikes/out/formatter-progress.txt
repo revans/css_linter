@@ -1,0 +1,13 @@
+Inspecting 1 file
+C
+
+Offenses:
+
+app/assets/stylesheets/a.css:2:14: C: Avoid !important.
+  color: red !important;
+             ^^^^^^^^^^
+app/assets/stylesheets/a.css:3:29: C: Avoid !important.
+  content: "→"; margin: 0px !important;
+                            ^^^^^^^^^^
+
+1 file inspected, 2 offenses detected

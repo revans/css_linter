@@ -1,0 +1,2 @@
+/home/rre/Work/mrgrampz-marketplace/css_linter/spikes/app/assets/stylesheets/a.css:2:14: C: Avoid !important.
+/home/rre/Work/mrgrampz-marketplace/css_linter/spikes/app/assets/stylesheets/a.css:3:29: C: Avoid !important.

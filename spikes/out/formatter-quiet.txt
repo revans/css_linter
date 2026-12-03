@@ -1,0 +1,5 @@
+== app/assets/stylesheets/a.css ==
+C:  2: 14: Avoid !important.
+C:  3: 29: Avoid !important.
+
+1 file inspected, 2 offenses detected

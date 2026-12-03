@@ -1,0 +1,83 @@
+# The defaults every project starts from. A project's .css_linter.yml is laid over this file, then `inherit_from`
+# files are laid under the project's own settings, as with .rubocop.yml.
+#
+# Rules for this file (Phase 0, spike S-B):
+# - No `plugins:` or `require:` (a gem config that activates a plugin breaks loading where the plugin is missing).
+# - No path globs here: Include/Exclude in a shipped file resolve against the gem's folder. Which files a cop sees
+#   is decided in Ruby by file kind (`applies_to`); a project may add Include/Exclude in its own file.
+# - A list a project should be able to ADD to must be named in `inherit_mode: merge:`.
+inherit_mode:
+  merge: []
+
+# Where the design system lives, relative to this file's folder. Overridden by the project.
+root: .
+legacy: []
+unloaded: []
+
+Lint/Syntax:
+  Enabled: true
+
+Style/Important:
+  Enabled: true
+
+Tokens/PlainValue:
+  Enabled: true
+
+Responsive/Breakpoint:
+  Enabled: true
+
+Structure/ManifestOnly:
+  Enabled: true
+
+Nesting/AmpersandJoined:
+  Enabled: true
+
+Naming/Bem:
+  Enabled: true
+
+Naming/Abbreviation:
+  Enabled: true
+  # The words a class name may not contain as a whole part. A project adds its own here (the old check.json "abbreviations").
+  AdditionalWords: []
+
+Naming/StateModifier:
+  Enabled: true
+
+Naming/BlockMatchesFile:
+  Enabled: true
+
+Structure/PageRoot:
+  Enabled: true
+
+Structure/StylesheetName:
+  Enabled: true
+
+Structure/HeaderComment:
+  Enabled: true
+
+Structure/Sections:
+  Enabled: true
+
+Structure/RuleOutsideSection:
+  Enabled: true
+
+Structure/SectionContent:
+  Enabled: true
+
+Tokens/Section:
+  Enabled: true
+
+Tokens/Undefined:
+  Enabled: true
+
+Tokens/Declaration:
+  Enabled: true
+
+Structure/NoRestyle:
+  Enabled: true
+
+Structure/ComponentIndex:
+  Enabled: true
+
+Structure/LegacyFile:
+  Enabled: true

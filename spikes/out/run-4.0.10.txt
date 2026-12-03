@@ -1,0 +1,98 @@
+================ s_a_formatters.rb
+ruby 4.0.10  rubocop 1.92.2  rubocop-ast 1.51.0  parser 3.3.13.0
+PASS  built 2 RuboCop::Cop::Offense objects on a CSS buffer
+PASS  offense line/column read from a CSS range  -- [[2, 13], [3, 28]]
+PASS  formatter progress  -- 313 bytes
+PASS  formatter simple  -- 132 bytes
+PASS  formatter clang  -- 281 bytes
+PASS  formatter emacs  -- 220 bytes
+PASS  formatter json  -- 745 bytes
+PASS  formatter github  -- 151 bytes
+PASS  formatter junit  -- 54837 bytes
+PASS  formatter sarif  -- 1235 bytes
+PASS  formatter html  -- 15390 bytes
+PASS  formatter markdown  -- 330 bytes
+PASS  formatter worst  -- 56 bytes
+PASS  formatter files  -- 83 bytes
+PASS  formatter quiet  -- 132 bytes
+PASS  formatter tap  -- 338 bytes
+PASS  offense-count formatter FAILS for a cop that is not in RuboCop's registry (expected limitation)  -- NoMethodError as predicted: undefined method 'new' for nil
+PASS  JUnit formatter is NOT usable: it lists every RuboCop Ruby cop, none of ours  -- 613 testcases, ours: false
+PASS  markdown formatter is branded 'RuboCop Inspection Report' and fences CSS as rb (cosmetic)
+PASS  SARIF has our rule id and a CSS region (rule description is just the cop name)
+PASS  simple output names the file, line, column and message  -- C:  3: 29: Avoid !important.
+PASS  FINDING: simple output does NOT print the cop name; our commissioner must put it in the message (RuboCop's Cop::Base does this)
+PASS  json output has a start/last line and column for the CSS range  -- {"start_line" => 2, "start_column" => 14, "last_line" => 2, "last_column" => 23, "length" => 10, "line" => 2, "column" => 14}
+PASS  clang output shows the offending CSS source line and a caret underline
+== app/assets/stylesheets/a.css ==
+C:  2: 14: Avoid !important.
+C:  3: 29: Avoid !important.
+
+1 file inspected, 2 offenses detected
+PASS  FormatterSet with two formatters, one to a file
+PASS  a custom formatter subclassing BaseFormatter prints the one-line JSON contract
+
+26/26 checks passed
+================ s_b_config.rb
+ruby 4.0.10  rubocop 1.92.2  rubocop-ast 1.51.0  parser 3.3.13.0
+PASS  WITHOUT ignore_unrecognized_cops, an inherited file with an unknown cop raises even with check: false (expected)  -- unrecognized cop or department Style/Important found in /tmp/css_linter_s_b20261203-251688
+PASS  ConfigLoader.load_file reads a YAML with inherit_from (check: false)
+PASS  RuboCop's own default config was NOT mixed in (no Ruby cops appear)  -- keys: ["Naming/Abbreviation", "Style/Important", "AllCops", "Structure/ComponentIndex"]
+PASS  per-cop keys from the base file survive the merge
+PASS  a per-cop key in the child adds to the base (Exclude)
+PASS  an array in the child REPLACES the base array by default (Words)  -- ["msg"]
+PASS  Enabled false in the base is read
+PASS  FINDING: RuboCop's own file_to_exclude? does NOT honour AllCops Exclude for a file named .css_linter.yml (paths resolve against the cwd)  -- base dir = /home/rre/Work/mrgrampz-marketplace/css_linter/spikes
+PASS  loading with cwd = the config's directory makes AllCops Exclude work  -- Exclude=["/tmp/css_linter_s_b20261203-2516887-sbdqs1/legacy/**/*"]
+PASS  ... and it still works when called later from a different cwd
+PASS  per-cop Include/Exclude globs are absolutized too, so for_cop(...)['Exclude'] matches a page file  -- page matches per-cop Exclude ["pages/**/*"]
+PASS  inherit_mode merge: [Words] adds to the base list  -- ["btn", "cta", "msg"]
+PASS  a gem built from a gemspec in a temp dir can be found by name (setup for inherit_gem)
+PASS  inherit_gem pulls our default.yml out of an installed gem  -- Include came from the gem
+INFO  what a missing gem in inherit_gem does (a library must catch this)  -- Gem::LoadError: Unable to find gem no_such_gem_here; is the gem installed? Could not find 'no_such_gem_here' (>= 0) 
+INFO  inherit_gem from rubocop-rails-omakase (it declares plugins:, so it loads rubocop-rails and its dependencies)  -- Gem::MissingSpecError: Could not find 'activesupport' (>= 4.2.0) among 225 total gem(s)
+PASS  check: true with an unknown cop name raises or warns (so we need our own validation)  -- no error; stderr: ""
+PASS  ConfigLoader.ignore_unrecognized_cops = true silences it
+PASS  a custom file name is loaded by path (we choose the name; RuboCop's discovery only finds .rubocop.yml)
+
+17/17 checks passed
+================ s_c_offsets.rb
+ruby 4.0.10  rubocop 1.92.2  rubocop-ast 1.51.0  parser 3.3.13.0
+PASS  the byte and character offsets differ in a file with a multibyte character  -- byte 48, char 46
+PASS  a range built from the BYTE offset points at the wrong text  -- "mportant; "
+PASS  a range built from the CHARACTER offset points at the right text  -- "!important"
+PASS  the column differs by the extra bytes (wrong column reported)  -- wrong col 19, right col 17
+PASS  autocorrect with a byte offset corrupts the CSS  -- ".b { margin: 0px !i}\n"
+PASS  autocorrect with the character offset removes exactly the text  -- ".b { margin: 0px; }\n"
+PASS  the table maps the scanner's byte position to the right character position  -- 46 == 46
+PASS  an ASCII-only file needs no table
+PASS  table build for 800000 chars / 1100000 bytes  -- 126 ms; 250k lookups 7 ms
+PASS  per-token charpos is far slower than the table on a 102000-char string  -- 828 ms for 102000 chars (a 1 MB file would be ~100x more)
+PASS  the sparse map agrees with String#length at EVERY character boundary (incl. inside a run of adjacent multibyte chars, and an emoji)  -- []
+PASS  an ASCII-only file builds no map
+PASS  sparse map, worst case (800000 chars, 200,000 runs)  -- build 127 ms, 250k lookups 162 ms (full table was 126 / 7 ms)
+PASS  sparse map, realistic file (879 KB, 10 multibyte chars)  -- build 1 ms, 250k lookups 43 ms
+PASS  the sparse map is right on all 8 real stylesheets that contain multibyte characters (every 97th byte boundary)  -- 211 KB total, 486 ms
+
+15/15 checks passed
+================ s_d_patterns.rb
+ruby 4.0.10  rubocop 1.92.2  rubocop-ast 1.51.0  parser 3.3.13.0
+PASS  (decl $_ _ :important) captures the property name
+PASS  (decl $_ _ :important) does not match a plain declaration
+PASS  &__part: (selector ... (nesting) {(type_selector _) ...} ...) matches
+PASS  &-x matches too
+PASS  &:hover does NOT match
+PASS  & .block__part does NOT match (combinator between)
+PASS  a selector with no & does NOT match
+PASS  (function "var" (value (ident $_) ...)) captures the referenced token (string literal matches a String child)
+PASS  a hex colour is found inside a value with other items around it
+PASS  (media with width >= 48rem) matches the allowed breakpoint
+PASS  (media with width >= 50rem) does NOT match, so the cop would report it
+PASS  a #predicate call (#custom_property?) works on a String child
+PASS  def_node_search finds every (class_selector $_) inside a selector list
+PASS  each_descendant(:decl) reaches declarations through scalar children
+PASS  to_sexp prints the planned shape (used by the shape tests)  -- (decl "color" (value (ident "red")) :important)
+PASS  type names that RuboCop's Node already defines <type>_type? for (same meaning, harmless)  -- [:block, :ident]
+PASS  type names that collide with an existing Node METHOD (would shadow it if we added an accessor)  -- []
+
+17/17 checks passed

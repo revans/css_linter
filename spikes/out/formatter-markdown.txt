@@ -1,0 +1,17 @@
+# RuboCop Inspection Report
+
+1 file inspected, 2 offenses detected:
+
+### app/assets/stylesheets/a.css - (2 offenses)
+  * **Line # 2 - convention:** Avoid !important.
+
+    ```rb
+      color: red !important;
+    ```
+
+  * **Line # 3 - convention:** Avoid !important.
+
+    ```rb
+      content: "→"; margin: 0px !important;
+    ```
+
