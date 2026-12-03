@@ -7,11 +7,18 @@ module CSSLinter
     # What the design team's agents read: the places above the baseline, grouped by cop and file, and as the LAST line one
     # JSON object {"status":"ok"|"failed","detail":"...","counted":N,"over":N}. Shape taken from bin/design-system-check.
     # The runner hands it only the offenses in places above the baseline, and a Summary of the counts.
-    class Agent < RuboCop::Formatter::BaseFormatter
+    class Agent
       LIMIT = 15
       Summary = Struct.new(:result, :by_rel, :overlay_files, :baseline_name, keyword_init: true)
 
       attr_accessor :root, :kinds, :show_all, :errors, :summary
+      attr_reader :output
+
+      def initialize(output = $stdout)
+        @output = output
+      end
+
+      def file_started(_file, _options = {}); end
 
       def started(target_files)
         @count = target_files.size

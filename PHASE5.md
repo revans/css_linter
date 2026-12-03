@@ -29,11 +29,11 @@ Own suite: **302 runs, 0 failures, 11 skips** on Ruby 4.0.7, 4.0.10 and 3.4.13 (
 
 - **Authors, homepage and licence in the gemspec are not set.** I did not know them; `gem build` warns about the missing licence. The author is the placeholder "css_linter contributors".
 - **The gem is not published and not in any project's Gemfile.** Founder Row and the other projects still have the old vendored `bin/design-system-check` until `/design-update` syncs 0.9.0 (which removes it) and the gem is installed there. Until then, an installed project running the new team files without the gem gets "the css_linter gem is not installed" from init, and no check.
-- The team's principle "standard library only, no gems" no longer holds for these two tools: the gem needs RuboCop (about 0.9 s to load per call). I did not profile or reduce it.
+- The team's principle "standard library only, no gems" no longer holds for these two tools: the gem needs `rubocop-ast` and `parser` (and RuboCop only for its own output formats). An earlier version of this line said RuboCop costs "about 0.9 s per call": wrong, it was about 0.23 s; see "Load time" below.
 - **Version bounds untested at the edges:** rubocop 1.90 to 1.92 and rubocop-ast 1.50 to 1.54 only; Ruby 3.3 not run (the gemspec says `>= 3.4`).
 - The team's other installed tools (`design-system-contrast`, `-snapshot`, `design-slop-scan`...) are unchanged and still read `check.json`.
 - `docs/design-concepts/experiments/**` contains old generated copies that mention `bin/design-system-check`; I left them, they are records.
-- Nothing is committed in either repository, and `css_linter/` is still not a git repository.
+- (Committed since: css_linter b81e8a4 and 1e3961f, the design team 3dadd68.)
 
 ## Native baseline flags (2026-12-03)
 
@@ -46,3 +46,20 @@ Own suite: **302 runs, 0 failures, 11 skips** on Ruby 4.0.7, 4.0.10 and 3.4.13 (
 - `Overlay` is now one class shared with the compat command.
 - **Ran:** Founder Row, native: write then re-run gives `nothing above the baseline (21214 counted, 0 lowerable)`, exit 0. 313 tests, 0 failures on Ruby 4.0.7, 4.0.10, 3.4.13; 11 new in `test/framework/native_baseline_test.rb`.
 - **Not verified:** a baseline written by one version and read by another; Windows path separators in the baseline keys.
+
+## Load time (2026-12-03)
+
+**Measured first (ran, Ruby 4.0.7, median of 5):** `ruby -e 1` 28 ms; `require "rubocop"` 226 ms; `require "rubocop-ast"` 99 ms. Inside `require "rubocop"`: rubocop-ast 70, bundler 23, parallel 16, regexp_parser 10, yaml 7, and about 50 in RuboCop's own 129 files. A whole Founder Row run is about 1.4 s, of which parsing is about 0.45 s.
+
+**Done:** a run no longer loads RuboCop.
+- `CSSLinter::Config` reads the YAML itself (ERB, `inherit_from`, `inherit_gem`, `inherit_mode`, deep merge, Include/Exclude made absolute, a loop is an error). `test/framework/config_oracle_test.rb` compares it with RuboCop's `ConfigLoader` (loaded only in that test) on single files, chains, `inherit_mode` merge/override at top level and per cop, and ERB.
+- `CSSLinter::Offense` and `CSSLinter::Corrector` (a `Parser::Source::TreeRewriter` with RuboCop's settings: different replacements and swallowed insertions raise, crossing deletions accepted) replace RuboCop's. The agent formatter no longer inherits `BaseFormatter`.
+- `require "rubocop"` happens only when `-f` names one of RuboCop's formats; offenses are converted with `Offense#to_rubocop` then. Checked by running `-f simple`, `emacs` and `json`.
+
+**Result (ran):** `require "css_linter"` 227 to 131 ms; `css_linter -v` 230 to 124 ms; `-f simple` (loads RuboCop) 230 ms. The floor is `rubocop-ast` (99) plus Ruby (28), so about 125 ms is what is left to cut and it would need dropping `rubocop-ast` itself (the node base class, NodePattern). Not done, and not obviously worth it. The full Founder Row run is still about 1.4 s: the time is parsing, not loading.
+
+**Differences from RuboCop's loader, on purpose:** Include/Exclude globs are absolute against the folder of the file that wrote them (RuboCop's rule for a non-dot config file is the current directory); `plugins:`/`require:` are not run; every top-level key of an inherited file is merged (RuboCop merges only hashes).
+
+**Also found and fixed:** `--overlay` with a `components.md` in the proposal crashed (`Overlay#index_text=` did not exist). It passed before because the earlier run of the team's test was before that line was reachable; now there is a test in `native_baseline_test.rb`, and the team's `design_system_tools_test.rb` passes (30 runs).
+
+**Ran:** 320 tests, 0 failures, on Ruby 4.0.7, 4.0.10 and 3.4.13 (the tests no longer require RuboCop first). Parity on Founder Row is unchanged: 188 important, 12,981 plain-value, 187 block-name, 62 legacy-file and so on, identical per cop except the known line-number and one-parse-finding differences. `bench/parity.rb` needs the old script, which is gone from the team repo: `git show 3dadd68^:bin/design-system-check > FILE`, then `OLD_CHECK=FILE`.

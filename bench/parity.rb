@@ -5,7 +5,8 @@
 require "open3"
 require "pathname"
 
-OLD = File.expand_path("../../agentic-teams/teams/agentic-design-team/bin/design-system-check", __dir__)
+# The old script was removed from the team repo (3dadd68): `git show 3dadd68^:bin/design-system-check > FILE`, then OLD_CHECK=FILE.
+OLD = ENV["OLD_CHECK"] || File.expand_path("../../agentic-teams/teams/agentic-design-team/bin/design-system-check", __dir__)
 NEW = File.expand_path("../exe/css_linter", __dir__)
 MAP = { "important" => "Style/Important", "plain-value" => "Tokens/PlainValue", "breakpoint" => "Responsive/Breakpoint",
         "layer-statement" => "Structure/ManifestOnly", "import" => "Structure/ManifestOnly", "parse" => "Lint/Syntax",

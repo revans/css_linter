@@ -11,8 +11,8 @@ module CSSLinter
   class Overlay
     PROPOSED_TOKENS = "proposed/core/tokens.css"
 
-    attr_reader :work, :files, :index_text
-    attr_accessor :proposed_tokens
+    attr_reader :work, :files
+    attr_accessor :proposed_tokens, :index_text
 
     def self.build(root, overlay_dir, cleanup: [])
       work = Dir.mktmpdir("css-linter-overlay")

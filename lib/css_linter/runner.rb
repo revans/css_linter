@@ -150,7 +150,7 @@ module CSSLinter
       @formatter&.started(shown_list)
       kept.each do |shown, offs|
         @formatter&.file_started(shown, {})
-        @formatter&.file_finished(shown, offs)
+        @formatter&.file_finished(shown, @formatter.is_a?(Formatters::Agent) ? offs : offs.map(&:to_rubocop))
       end
       @formatter&.finished(shown_list)
     end

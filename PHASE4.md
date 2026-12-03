@@ -32,7 +32,7 @@ Run 2026-12-03. Labels: **ran**, **read**, **guess**.
 ## Not done, and not verified
 
 - The **native** `css_linter` command has no `--write-baseline`, `--ratchet` or `--overlay`: only the shim does. Its report still says "above the baseline" with a baseline of zero. Wiring `Baseline` into the native CLI is the open item, and I have not decided with you what the native baseline file should be called.
-- Speed: the team's test file takes about 10.9 s with the shim and 4.5 s with the old script. Each call loads RuboCop (about 0.9 s). Not profiled; an agent that calls the check many times will notice. A resident process or a lighter load of rubocop-ast alone are the two ideas, neither tried.
+- Speed: the team's test file takes about 10.9 s with the shim and 4.5 s with the old script. Each call loads RuboCop (this said "about 0.9 s": wrong, measured later at about 0.23 s, and PHASE5.md "Load time" removed most of it).  an agent that calls the check many times will notice. A resident process or a lighter load of rubocop-ast alone are the two ideas, neither tried.
 - The shim's `parse` wording is mapped from the new messages by pattern for three cases (unclosed `{`, stray `}`, unclosed comment); other parse messages differ from the old ones (`not a declaration: ...` is cut).
 - Ruby 3.3 and other RuboCop versions not run. The shim was run on 4.0.7, 4.0.10 and 3.4.13 only.
 - Directive problems (`Lint/DirectiveReason`) appear in the shim report under their cop name, a rule the old tool does not have.

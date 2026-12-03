@@ -1,6 +1,6 @@
 # css_linter
 
-A CSS linter on RuboCop's engine. It parses CSS into a `RuboCop::AST` tree, runs cops over it, and reuses RuboCop's config loader, node patterns, correctors and formatters. Its cops enforce a design system's structure: tokens instead of literals, one block per component file, section markers, BEM names, a manifest that loads everything in layer order.
+A CSS linter on RuboCop's engine. It parses CSS into a `RuboCop::AST` tree and runs cops over it with RuboCop's node patterns and `parser` ranges and rewriter. Its config file follows `.rubocop.yml` (`inherit_from`, `inherit_mode`, `Include`/`Exclude`), and RuboCop's output formats work too; RuboCop itself is loaded only when you ask for one of them. Its cops enforce a design system's structure: tokens instead of literals, one block per component file, section markers, BEM names, a manifest that loads everything in layer order.
 
 ```
 gem install css_linter          # or: gem "css_linter" in a Gemfile, then bundle exec

@@ -62,7 +62,7 @@ module CSSLinter
 
     # One pass: merge every correction that does not collide with one already accepted. Run again for the rest.
     def apply_corrections(cops, processed_source, directives)
-      corrector = RuboCop::Cop::Corrector.new(processed_source.buffer)
+      corrector = CSSLinter::Corrector.new(processed_source.buffer)
       cops.each do |cop|
         cop.corrections.each do |c|
           next if cop.offenses.any? { |o| o.corrector.equal?(c) && switched_off?(directives, o, cop) }

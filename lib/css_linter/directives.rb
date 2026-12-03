@@ -27,7 +27,7 @@ module CSSLinter
         cops = m[:cops].split(/[,\s]+/).reject(&:empty?)
         # Only switching a cop OFF needs a reason; switching it back on is always safe.
         if m[:reason].nil? && m[:action] != "enable"
-          @problems << RuboCop::Cop::Offense.new(:convention, range, "#{REASON_COP}: `css_linter:#{m[:action]}` needs a reason: add ` -- why` before the closing `*/`. Without one it does nothing.", REASON_COP, :unsupported)
+          @problems << CSSLinter::Offense.new(:convention, range, "#{REASON_COP}: `css_linter:#{m[:action]}` needs a reason: add ` -- why` before the closing `*/`. Without one it does nothing.", REASON_COP, :unsupported)
           next
         end
         line = range.last_line

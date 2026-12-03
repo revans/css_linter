@@ -28,7 +28,7 @@ class BufferTest < Minitest::Test
     css = "a {\r\n  b: c !important;\r\n}\r\n"
     r = parse(css)
     imp = r.ast.each_descendant(:decl).first.loc.important
-    corrector = RuboCop::Cop::Corrector.new(r.buffer)
+    corrector = CSSLinter::Corrector.new(r.buffer)
     corrector.remove(imp)
     assert_equal "a {\r\n  b: c ;\r\n}\r\n", corrector.rewrite
   end

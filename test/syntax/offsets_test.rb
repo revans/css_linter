@@ -19,7 +19,7 @@ class OffsetsTest < Minitest::Test
   def test_autocorrect_removes_exactly_the_important_text
     r = parse(CSS)
     imp = r.ast.each_descendant(:decl).find(&:important?).loc.important
-    corrector = RuboCop::Cop::Corrector.new(r.buffer)
+    corrector = CSSLinter::Corrector.new(r.buffer)
     corrector.remove(imp)
     assert_equal ".b { margin: 0px ; }\n", corrector.rewrite.lines[1]
   end

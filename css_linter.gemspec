@@ -19,5 +19,6 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "rubocop", ">= 1.90", "< 2"
   spec.add_dependency "rubocop-ast", ">= 1.50", "< 2"
+  spec.add_dependency "parser", ">= 3.3", "< 4"
   spec.metadata["rubygems_mfa_required"] = "true"
 end

@@ -1,17 +1,20 @@
 # frozen_string_literal: true
 
 require "yaml"
+require "erb"
 
 module CSSLinter
   class ConfigError < StandardError; end
 
-  # .css_linter.yml, read with RuboCop's ConfigLoader so the file means what a .rubocop.yml means (inherit_from,
-  # inherit_mode, inherit_gem, per-cop Enabled/Include/Exclude). The four rules from spike S-B are applied here:
-  #  1. ignore_unrecognized_cops = true, and we validate cop names against our own registry;
-  #  2. load with the cwd set to the config's folder so Include/Exclude globs are absolute, then reset RuboCop's
-  #     memoized pwd (process-global: load the config once, before any parallel work);
-  #  3. lists replace unless `inherit_mode merge` names them;
-  #  4. the shipped default has no `plugins:` / `require:`; a project's missing gem is reported, not raised.
+  # .css_linter.yml with the meaning a .rubocop.yml has: `inherit_from` (files, relative to the file that names them),
+  # `inherit_gem`, `inherit_mode` (`merge` / `override` lists, at the top and per cop), per-cop Enabled/Include/Exclude.
+  # Read here, in about a hundred lines, instead of by RuboCop's ConfigLoader: that needs `require "rubocop"`, which costs
+  # about 130 ms of every run (spike S-B had accepted it; it is not needed). `test/framework/config_oracle_test.rb` compares
+  # this loader with RuboCop's on the cases that matter.
+  #  1. Include/Exclude globs are made absolute against the folder of the file that wrote them;
+  #  2. lists replace unless `inherit_mode` names them in `merge`;
+  #  3. the shipped default has no `plugins:` / `require:`; a project's `plugins:`/`require:` are not run;
+  #  4. cop names are validated against our own registry.
   class Config
     DEFAULT_PATH = File.expand_path("../../config/default.yml", __dir__)
     FILENAME = ".css_linter.yml"
@@ -21,27 +24,19 @@ module CSSLinter
 
     # path: a config file, or nil for the defaults only (then `dir` is the current directory).
     def self.load(path = nil)
-      RuboCop::ConfigLoader.ignore_unrecognized_cops = true
       default = read(DEFAULT_PATH)
       return new(default, nil, Dir.pwd) unless path
 
       path = File.expand_path(path)
       raise ConfigError, "no such config file: #{path}" unless File.file?(path)
 
-      mine = read(path)
-      derived = mine.to_h
-      merged = RuboCop::ConfigLoaderResolver.new.merge(default.to_h, derived, inherit_mode: derived["inherit_mode"])
-      new(absolutize(merged, File.dirname(path)), path, File.dirname(path))
-    rescue LoadError, RuboCop::ValidationError, Psych::SyntaxError => e
-      raise ConfigError, "#{path || DEFAULT_PATH}: #{e.class}: #{e.message.lines.first.to_s.strip}"
+      new(merge(default, read(path), (read(path)["inherit_mode"])), path, File.dirname(path))
     end
 
     # The defaults with `overrides` (a Hash, string keys) laid over them, as if a project file said so.
     def self.from_hash(overrides, dir)
-      RuboCop::ConfigLoader.ignore_unrecognized_cops = true
       default = read(DEFAULT_PATH)
-      merged = RuboCop::ConfigLoaderResolver.new.merge(default.to_h, overrides, inherit_mode: overrides["inherit_mode"])
-      new(absolutize(merged, dir), nil, dir)
+      new(merge(default, absolutize(overrides, dir), overrides["inherit_mode"]), nil, dir)
     end
 
     # Looks for .css_linter.yml in `from` and its parents.
@@ -50,34 +45,86 @@ module CSSLinter
       loop do
         candidate = File.join(dir, FILENAME)
         return candidate if File.file?(candidate)
+
         parent = File.dirname(dir)
         return nil if parent == dir
+
         dir = parent
       end
     end
 
-    def self.read(path)
-      Dir.chdir(File.dirname(path)) do
-        RuboCop::PathUtil.reset_pwd
-        RuboCop::ConfigLoader.load_file(path, check: false)
-      end
-    ensure
-      RuboCop::PathUtil.reset_pwd
-    end
-    private_class_method :read
+    # One file with everything it inherits laid under it: a Hash. Include/Exclude are absolute.
+    def self.read(path, seen = [])
+      raise ConfigError, "#{path}: inherit_from loops back to a file already read" if seen.include?(path)
 
-    # RuboCop's loader makes Include/Exclude globs absolute only for files a config inherits from. Do the same for
-    # the project's own file: a relative glob means "relative to the folder this config is in", not to the cwd.
+      hash = parse(path)
+      dir = File.dirname(path)
+      bases = Array(hash.delete("inherit_from")).map { |f| File.expand_path(f.to_s, dir) }
+      bases = gem_paths(hash.delete("inherit_gem")) + bases
+      own = absolutize(hash, dir)
+      base = bases.reduce({}) do |acc, f|
+        raise ConfigError, "#{path}: inherited file #{f} does not exist" unless File.file?(f)
+
+        merge(acc, read(f, seen + [path]), nil)
+      end
+      merge(base, own, own["inherit_mode"])
+    rescue Psych::SyntaxError, Psych::DisallowedClass, Psych::BadAlias => e
+      raise ConfigError, "#{path}: #{e.class}: #{e.message.lines.first.to_s.strip}"
+    end
+
+    def self.parse(path)
+      text = File.read(path)
+      text = Dir.chdir(File.dirname(path)) { ERB.new(text).result } if text.include?("<%")
+      hash = YAML.safe_load(text, aliases: true) || {}
+      raise ConfigError, "#{path}: malformed configuration (expected a mapping)" unless hash.is_a?(Hash)
+
+      hash
+    end
+
+    # inherit_gem: { gem_name => path or [paths] }: the files come first, so the local settings override them.
+    def self.gem_paths(inherit_gem)
+      (inherit_gem || {}).flat_map do |name, rel|
+        dir = Gem::Specification.find_by_name(name).gem_dir
+        Array(rel).map { |r| File.join(dir, r) }
+      rescue Gem::LoadError => e
+        raise ConfigError, "inherit_gem: unable to find gem #{name}; is it installed? #{e.message.lines.first.to_s.strip}"
+      end
+    end
+
+    # Include/Exclude globs written in a file mean "relative to that file's folder".
     def self.absolutize(hash, dir)
       hash.to_h do |key, value|
         next [key, value] unless value.is_a?(Hash)
+
         fixed = value.to_h do |k, v|
           %w[Include Exclude].include?(k) && v.is_a?(Array) ? [k, v.map { |g| g.is_a?(String) ? File.expand_path(g, dir) : g }] : [k, v]
         end
         [key, fixed]
       end
     end
-    private_class_method :absolutize
+
+    # Deep merge, the derived hash winning. A list replaces the base's unless `inherit_mode` names its key under `merge`
+    # (in the derived hash, else the base, else `root_mode`), when the two are joined; `override` always replaces.
+    def self.merge(base, derived, root_mode)
+      result = base.merge(derived)
+      (base.keys & derived.keys).each do |key|
+        if base[key].is_a?(Hash) && derived[key].is_a?(Hash)
+          mode = derived[key]["inherit_mode"] || root_mode
+          result[key] = merge(base[key], derived[key], mode)
+        elsif (base[key].is_a?(Array) || derived[key].is_a?(Array)) && union?(derived, base, root_mode, key)
+          result[key] = Array(base[key]) | Array(derived[key])
+        end
+      end
+      result
+    end
+
+    def self.union?(derived, base, root_mode, key)
+      [derived["inherit_mode"], base["inherit_mode"]].each do |mode|
+        return false if Array(mode&.dig("override")).include?(key)
+        return true if Array(mode&.dig("merge")).include?(key)
+      end
+      Array(root_mode&.dig("merge")).include?(key) && !Array(root_mode&.dig("override")).include?(key)
+    end
 
     def initialize(hash, path, dir)
       @hash = hash.to_h.freeze
@@ -94,7 +141,7 @@ module CSSLinter
 
     # AllCops: Exclude, as absolute globs (the loader made them absolute against this file's folder).
     def file_excluded?(abs_path)
-      Array(@hash.dig("AllCops", "Exclude")).any? { |g| RuboCop::PathUtil.match_path?(g.to_s, abs_path) }
+      Array(@hash.dig("AllCops", "Exclude")).any? { |g| match_path?(g.to_s, abs_path) }
     end
 
     # Per-cop Include/Exclude, same rules.
@@ -102,11 +149,14 @@ module CSSLinter
       c = for_cop(name)
       inc = Array(c["Include"])
       exc = Array(c["Exclude"])
-      (inc.empty? || inc.any? { |g| RuboCop::PathUtil.match_path?(g.to_s, abs_path) }) &&
-        exc.none? { |g| RuboCop::PathUtil.match_path?(g.to_s, abs_path) }
+      (inc.empty? || inc.any? { |g| match_path?(g.to_s, abs_path) }) &&
+        exc.none? { |g| match_path?(g.to_s, abs_path) }
     end
 
     private
+
+    # A path equal to the pattern, or a glob that matches it (`**`, `{a,b}`).
+    def match_path?(pattern, path) = pattern == path || (pattern.match?(/[*{\[?]/) && File.fnmatch?(pattern, path, File::FNM_PATHNAME | File::FNM_EXTGLOB))
 
     def validate!
       cop_like = @hash.keys.select { |k| k.include?("/") }

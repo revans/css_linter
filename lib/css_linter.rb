@@ -2,8 +2,9 @@
 
 require "json"
 require "set"
-require "rubocop"
 require_relative "css_linter/version"
+require_relative "css_linter/offense"
+require_relative "css_linter/corrector"
 require_relative "css_linter/syntax"
 require_relative "css_linter/file_kind"
 require_relative "css_linter/registry"

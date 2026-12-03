@@ -156,6 +156,20 @@ class NativeBaselineTest < Minitest::Test
     end
   end
 
+  def test_overlay_with_a_components_md_does_not_crash
+    with_project("components/card.css" => ".card { margin: 0 }\n") do
+      Dir.mktmpdir do |prop|
+        FileUtils.mkdir_p(File.join(prop, "components"))
+        File.write(File.join(prop, "components/tab.css"), ".tab { margin: var(--space) }\n")
+        File.write(File.join(prop, "components.md"), "tab: a tab. Used in: a, b. Not for: c.\n")
+        code, out, = cli("--overlay", prop)
+        refute_includes out, "internal error"
+        assert_includes [0, 1], code
+        assert last(out)
+      end
+    end
+  end
+
   def test_overlay_cannot_be_combined_with_baseline_flags
     with_project({}) do |dir|
       assert_equal 2, cli("--overlay", dir, "--ratchet").first

@@ -59,12 +59,12 @@ module CSSLinter
       range = node_or_range.respond_to?(:loc) ? node_or_range.loc.expression : node_or_range
       corrector = nil
       if block_given?
-        corrector = RuboCop::Cop::Corrector.new(processed_source.buffer)
+        corrector = CSSLinter::Corrector.new(processed_source.buffer)
         yield corrector
         @corrections << corrector unless corrector.empty?
       end
       # RuboCop's formatters (`simple`, `emacs`) print the message only, so the cop name is part of it, as in RuboCop.
-      offense = RuboCop::Cop::Offense.new(severity, range, "#{cop_name}: #{message}", cop_name, corrector ? :correctable : :unsupported, corrector)
+      offense = CSSLinter::Offense.new(severity, range, "#{cop_name}: #{message}", cop_name, corrector ? :correctable : :unsupported, corrector)
       @anchor_lines[offense] = anchor.loc.expression.line if anchor
       @offenses << offense
     end

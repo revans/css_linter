@@ -97,6 +97,7 @@ module CSSLinter
       if name == "agent"
         Formatters::Agent.new(@out).tap { |f| f.show_all = show_all }
       else
+        require "rubocop" # only RuboCop's own formats need it (about 130 ms), the agent format does not
         set = RuboCop::Formatter::FormatterSet.new
         begin
           # FormatterSet#add_formatter always writes to $stdout; build the formatter ourselves so it writes to @out.
